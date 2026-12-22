@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cash Desk – Forex CFD cash flow ledger</title>
-<meta name="claude:search" content="A cash flow accounting tool for the finance team of a Forex CFD broker. Record deposits, withdrawals and expenses in a ledger that keeps client money and house money apart, approve entries with maker-checker, run the daily client money reconciliation and build a 13-week cash forecast. It also imports daily deposits and withdrawals from Excel to show net deposit and profit or loss per currency, and tracks PSP settlements, charges and how often each PSP is used. Opens on a Home dashboard styled like a finance overview: filters for period, PSP, currency and status, total deposit, withdrawal and net deposit cards, a trend line chart, a daily bar chart, top currencies and settlements, with a menu down the left side and a dark look by default. Resembles a treasury workbook or broker back-office ledger.">
+<meta name="claude:search" content="A cash flow accounting tool for the finance team of a Forex CFD broker. Record deposits, withdrawals and expenses in a ledger that keeps client money and house money apart, approve entries with maker-checker, run the daily client money reconciliation and build a 13-week cash forecast. It also imports daily deposits and withdrawals from Excel to show net deposit and profit or loss per currency, and tracks PSP settlements, charges and how often each PSP is used. Opens on a Home dashboard styled like a finance overview: filters for period, PSP, currency and status, total deposit, withdrawal and net deposit cards, a trend line chart, a daily bar chart, top currencies and settlements, with a menu down the left side and a dark look by default. Also has transaction search and entry, CRM Excel upload, settlements and top-ups, other charges, a daily PSP cash flow report with opening balances, PSP charge rates and a users list. Resembles a treasury workbook or broker back-office ledger.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap" rel="stylesheet">
@@ -24,7 +24,7 @@ aside .sub{font-size:13px}
 .kpi small{color:var(--mute)}.kpi .big{color:var(--c);font:500 38px/1.2 "IBM Plex Sans",sans-serif}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-bottom:18px}
 .card h2{margin:0}.lg{display:flex;gap:28px;flex-wrap:wrap;margin:10px 0 6px}.lg>div{font-size:13px}.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.lg .v{font-size:22px;color:var(--ink)}
-.ttl{font:600 30px/1.2 "IBM Plex Sans",sans-serif;margin:14px 0 2px}.chart{width:100%;height:auto;display:block}
+.ttl{font:600 30px/1.2 "IBM Plex Sans",sans-serif;margin:14px 0 2px}.chart{width:100%;height:auto;display:block}.grp{display:block;margin:16px 0 4px 4px;color:var(--mute);font-size:12px}.filters label{flex-direction:row;align-items:center;gap:6px}
 h1{font:600 26px/1.2 "IBM Plex Serif",Georgia,serif;margin:0 0 4px}
 .sub{color:var(--mute);margin:0 0 14px;max-width:62ch}
 .bar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
@@ -72,7 +72,7 @@ input[type=number]{width:120px}
 <script>
 const ACC={'Seg Bank USD':['client','USD'],'Seg Bank EUR':['client','EUR'],'PSP Clearing':['client','USD'],'Operating USD':['house','USD'],'Operating MYR':['house','MYR'],'LP Margin Deposit':['house','USD']};
 const TYPES=['Client deposit','Client withdrawal','Spread / markup revenue','Swap revenue','LP margin movement','PSP fee','IB commission','Payroll','Marketing','Technology','Tax / regulatory fee','Internal transfer'];
-const TABS=[['home','Home'],['pos','Cash position'],['flw','Daily flows'],['psp','PSP tracker'],['led','Ledger'],['rec','Client money check'],['fc','13-week forecast'],['set','Rates and backup']];
+const TABS=[['home','Home'],['txn','Transactions'],['flw','CRM upload'],['stl','Settlements & top-ups'],['chg','Other charges'],['cfr','Cash flow report'],['psp','PSP analysis'],['pos','Cash position','Treasury'],['led','Ledger'],['rec','Client money check'],['fc','13-week forecast'],['pds','PSPs & charge rates','Admin workspace'],['set','Currencies & backup'],['opn','Opening balances'],['usr','Users']];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=n=>(n<0?'-':'')+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const day=o=>{const d=new Date();d.setDate(d.getDate()+o);return d.toISOString().slice(0,10)};
@@ -84,7 +84,7 @@ let S=(()=>{try{return JSON.parse(localStorage.getItem('cashdesk'))}catch(e){ret
 const save=()=>{try{localStorage.setItem('cashdesk',JSON.stringify(S))}catch(e){}};
 const rate=c=>S.rates[c]||1, usd=t=>t.amt*rate(t.ccy);
 const ok=()=>S.tx.filter(t=>t.status==='approved');
-let tab='home',msg='',hf={p:'week',psp:'',ccy:'',st:''};
+let tab='home',msg='',hf={p:'week',psp:'',ccy:'',st:''},tf={q:'',psp:'',ccy:'',k:''},cf={from:'',to:'',psp:'',ccy:''};
 function bal(pool){return ok().filter(t=>ACC[t.account][0]===pool).reduce((s,t)=>s+usd(t),0)}
 function pos(){
   const rows={};ok().forEach(t=>{const k=t.account+'|'+t.ccy;rows[k]=(rows[k]||0)+t.amt});
@@ -171,7 +171,7 @@ function impXl(x){const fl=x.files[0];if(!fl)return;if(typeof XLSX==='undefined'
  if(have.has(key)){dup++;return}
  if(!S.rates[ccy]){S.rates[ccy]=1;nc.push(ccy)}
  const sd=dt(k.settlementdate);
- S.flows.push({id:++S.seq,key,date:d,kind,ccy,amt,psp:ps,fee:Math.abs(parseFloat(k.fee))||0,settleDate:/^\d{4}-\d\d-\d\d$/.test(sd)?sd:'',settled:kind==='Deposit'?/^(y|t|1)/i.test(String(k.settled)):true});add++});
+ S.flows.push({id:++S.seq,key,date:d,kind,ccy,amt,psp:ps,fee:Math.abs(parseFloat(k.fee))||autoFee(ps,amt),cid:k.clientid||'',name:k.name||'',country:k.country||'',tid:k.transid||'',settleDate:/^\d{4}-\d\d-\d\d$/.test(sd)?sd:'',settled:kind==='Deposit'?/^(y|t|1)/i.test(String(k.settled)):true});add++});
  save();msg=`Imported ${add} row${add==1?'':'s'}. Skipped ${dup} already imported and ${bad} that could not be read.`+(nc.length?` New currencies ${nc.join(', ')} were set to a rate of 1. Update them in Rates and backup.`:'')}catch(_){msg='That file could not be read. Use the template format.'}x.value='';draw()};r.readAsArrayBuffer(fl)}
 function tpl(){try{const ws=XLSX.utils.aoa_to_sheet([['Date','Type','Currency','Amount','PSP','Fee','Settlement Date','Settled'],[day(-1),'Deposit','USD',5000,'PSP A',145,day(1),'No'],[day(-1),'Withdrawal','EUR',1200,'PSP B',6,'','']]),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Flows');XLSX.writeFile(wb,'daily-flows-template.xlsx')}catch(e){msg='Template download is blocked here. Open the site in its own tab and try again.';draw()}}
 const rng=p=>{const t=new Date(day(0)+'T00:00:00Z'),e=day(0);let s;if(p==='today')s=e;else if(p==='week'){t.setUTCDate(t.getUTCDate()-(t.getUTCDay()+6)%7);s=t.toISOString().slice(0,10)}else if(p==='month')s=e.slice(0,8)+'01';else if(p==='year')s=e.slice(0,4)+'-01-01';else s='0000-00-00';return [s,e]};
@@ -207,9 +207,37 @@ function home(){
  <div class='card'><h2>Deposits and withdrawals by day</h2><svg class='chart' viewBox='0 0 ${W0} ${H0}' role='img' aria-label='Deposits and withdrawals by day'>${a2.g}${xl}${bar(dd,'var(--good)',-bw)}${bar(ww,'var(--bad)',0)}</svg></div>
  <div class='card'><h2>Top 3 currencies by deposit</h2><div class='scroll'><table><tr><th>Currency</th><th class='n'>Deposit</th><th class='n'>Withdrawal</th><th class='n'>Net deposit</th></tr>${top.map(c=>{const r=cc[c],n=r.d-r.w;return `<tr><td>${c}</td><td class='n'>${fmt(r.d)}</td><td class='n'>${fmt(r.w)}</td><td class='n ${n<0?'neg':'in'}'>${fmt(n)}</td></tr>`}).join('')||'<tr><td colspan="4" class="note">No deposits or withdrawals in this period.</td></tr>'}</table></div></div>
  <div class='kpis'><div class='kpi' style='--c:var(--client)'><small>Settled in this period (after charges)</small><div class='big'>${fmt(SD)}</div></div><div class='kpi' style='--c:var(--house)'><small>Awaiting settlement, all dates</small><div class='big'>${fmt(AW)}</div><small class='${OD?'neg':''}'>${OD} overdue</small></div></div>`}
-const V={home,pos,flw,psp,led,rec,fc,set};
-function draw(){S.flows=S.flows||[];S.psp=S.psp||{};
-  $t.innerHTML=TABS.map(t=>`<button role="tab" data-t="${t[0]}" aria-selected="${t[0]===tab}">${t[1]}</button>`).join('');
+const autoFee=(p,a)=>{const r=S.pd[p]||{};return +(a*(r.pct||0)/100+(r.fix||0)).toFixed(2)};
+const pl=()=>[...new Set([...Object.keys(S.pd),...S.flows.map(f=>f.psp)])].sort(),cl=()=>Object.keys(S.rates).sort();
+const so=(n,a)=>`<select name='${n}'>${a.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`;
+const fs=(g,k,t,a,c)=>`<select data-${g}='${k}' aria-label='${t}'><option value=''>Any ${t}</option>${a.map(x=>`<option${c===x?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
+const exp=(n,h,r)=>dl(n,[h,...r].map(x=>x.map(v=>'"'+String(v).split('"').join('""')+'"').join(',')).join('\n'),'text/csv');
+const txRows=()=>{const q=tf.q.toLowerCase();return S.flows.filter(f=>(!tf.psp||f.psp===tf.psp)&&(!tf.ccy||f.ccy===tf.ccy)&&(!tf.k||(tf.k==='nofee'?!(f.fee>0):f.kind===tf.k))&&(!q||[f.tid,f.cid,f.name,f.country,f.psp].join(' ').toLowerCase().includes(q))).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)};
+function txn(){const R=txRows();return `<div class='bar'><h2 class='ttl'>Transactions</h2><div class='row'><button class='btn s' data-a='auto'>Apply PSP charge rates to missing charges</button><button class='btn s' data-a='xt'>Export to CSV</button></div></div>
+ <div class='filters'><input data-tf='q' placeholder='Search transactions' value='${esc(tf.q)}'>${fs('tf','psp','PSP',pl(),tf.psp)}${fs('tf','ccy','currency',cl(),tf.ccy)}<select data-tf='k'>${[['','Any type'],['Deposit','Deposit'],['Withdrawal','Withdrawal'],['nofee','Missing charges']].map(([v,t])=>`<option value='${v}'${tf.k===v?' selected':''}>${t}</option>`).join('')}</select></div>
+ <div class='box'><h2>Add transaction</h2><form><input type='hidden' name='k' value='txn'><label>Date<input type='date' name='date' value='${day(0)}' required></label><label>Type${so('type',['Deposit','Withdrawal'])}</label><label>PSP${so('psp',pl())}</label><label>Currency${so('ccy',cl())}</label><label>Amount<input type='number' name='amt' step='0.01' min='0.01' required></label><label>Client ID<input name='cid'></label><label>Name<input name='name'></label><label>Charge<input type='number' name='fee' step='0.01' placeholder='auto'></label><button class='btn'>Add</button></form><p class='msg' role='status'>${esc(msg)}</p></div>
+ <div class='box'><div class='scroll'><table><tr><th>Date</th><th>Trans. ID</th><th>PSP</th><th>Client ID</th><th>Country</th><th>Name</th><th>Currency</th><th>Type</th><th class='n'>Amount (before charges)</th><th class='n'>Charge</th></tr>${R.slice(0,200).map(f=>`<tr><td>${f.date}</td><td>${esc(f.tid||'D-'+f.id)}</td><td>${esc(f.psp)}</td><td>${esc(f.cid||'')}</td><td>${esc(f.country||'')}</td><td>${esc(f.name||'')}</td><td>${f.ccy}</td><td><span class='tag ${f.kind==='Deposit'?'ok':'bad'}'>${f.kind}</span></td><td class='n'>${fmt(f.amt)}</td><td class='n ${f.fee>0?'':'neg'}'>${fmt(f.fee)}</td></tr>`).join('')||`<tr><td colspan='10' class='note'>No transactions. Use CRM upload or add one above.</td></tr>`}</table></div><p class='note'>Showing ${Math.min(200,R.length)} of ${R.length}.</p></div>`}
+const CF={stl:['Settlements & top-ups',['Settlement','Top-up'],'A settlement is money a PSP pays out to you. A top-up is money you send to a PSP to fund withdrawals.'],chg:['Other charges',['Bank charge','Chargeback','Rolling reserve','Other'],'Charges outside the normal PSP rate, such as bank fees and chargebacks.']};
+function lst(k){const [t,ty,nt]=CF[k];return `<h2 class='ttl'>${t}</h2><p class='note'>${nt}</p><div class='box'><form><input type='hidden' name='k' value='${k}'><label>Date<input type='date' name='date' value='${day(0)}' required></label><label>Type${so('type',ty)}</label><label>PSP${so('psp',pl())}</label><label>Currency${so('ccy',cl())}</label><label>Amount<input type='number' name='amt' step='0.01' min='0.01' required></label><label>Note<input name='note'></label><button class='btn'>Add</button></form><p class='msg' role='status'>${esc(msg)}</p></div>
+ <div class='box'><div class='scroll'><table><tr><th>Date</th><th>Type</th><th>PSP</th><th>Currency</th><th class='n'>Amount</th><th>Note</th><th></th></tr>${[...S[k]].sort((a,b)=>b.date.localeCompare(a.date)).map(r=>`<tr><td>${r.date}</td><td>${esc(r.type)}</td><td>${esc(r.psp)}</td><td>${r.ccy}</td><td class='n'>${fmt(r.amt)}</td><td>${esc(r.note||'')}</td><td><button class='btn s' data-a='del' data-k='${k}' data-i='${r.id}'>Delete</button></td></tr>`).join('')||`<tr><td colspan='7' class='note'>Nothing recorded yet.</td></tr>`}</table></div></div>`}
+const stl=()=>lst('stl'),chg=()=>lst('chg');
+const cfRows=()=>{const E=[],e0=(d,p,c,o)=>E.push({d,p,c,dep:0,wd:0,fee:0,st:0,tu:0,oc:0,...o});
+ S.flows.forEach(f=>e0(f.date,f.psp,f.ccy,f.kind==='Deposit'?{dep:f.amt,fee:f.fee}:{wd:f.amt,fee:f.fee}));S.stl.forEach(s=>e0(s.date,s.psp,s.ccy,s.type==='Settlement'?{st:s.amt}:{tu:s.amt}));S.chg.forEach(s=>e0(s.date,s.psp,s.ccy,{oc:s.amt}));
+ E.sort((a,b)=>a.d.localeCompare(b.d));const bal={},G={};
+ E.forEach(e=>{const k=e.p+'|'+e.c;if(bal[k]==null)bal[k]=+S.open[k]||0;const gk=e.d+'|'+k,g=G[gk]||(G[gk]={d:e.d,p:e.p,c:e.c,o:bal[k],dep:0,wd:0,fee:0,st:0,tu:0,oc:0});['dep','wd','fee','st','tu','oc'].forEach(x=>g[x]+=e[x]);bal[k]+=e.dep-e.wd-e.fee-e.st+e.tu-e.oc;g.cl=bal[k]});
+ return Object.values(G).filter(g=>(!cf.from||g.d>=cf.from)&&(!cf.to||g.d<=cf.to)&&(!cf.psp||g.p===cf.psp)&&(!cf.ccy||g.c===cf.ccy)).reverse()};
+function cfr(){const R=cfRows();return `<h2 class='ttl'>Cash flow report</h2><p class='note'>One row per day, PSP and currency. The first day starts from the opening balance, then each day from the previous closing. Closing = opening + deposits - withdrawals - charges - other charges - settlements + top-ups.</p>
+ <div class='filters'><label>From<input type='date' data-cf='from' value='${cf.from}'></label><label>To<input type='date' data-cf='to' value='${cf.to}'></label>${fs('cf','psp','PSP',pl(),cf.psp)}${fs('cf','ccy','currency',cl(),cf.ccy)}<button class='btn s' data-a='xc'>Export to CSV</button></div>
+ <div class='box'><div class='scroll'><table><tr><th>Date</th><th>PSP</th><th>Currency</th><th class='n'>Opening</th><th class='n'>Deposits</th><th class='n'>Withdrawals</th><th class='n'>Charges</th><th class='n'>Other charges</th><th class='n'>Settlements</th><th class='n'>Top-ups</th><th class='n'>Closing</th></tr>${R.slice(0,300).map(g=>`<tr><td>${g.d}</td><td>${esc(g.p)}</td><td>${g.c}</td>${[g.o,g.dep,g.wd,g.fee,g.oc,g.st,g.tu,g.cl].map(v=>`<td class='n'>${fmt(v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan='11' class='note'>No rows for these filters.</td></tr>`}</table></div></div>`}
+function pds(){return `<h2 class='ttl'>PSPs and charge rates</h2><p class='note'>A charge is amount x percent + fixed fee. It is filled in for transactions with no charge of their own, and when you press Apply PSP charge rates in Transactions.</p><div class='box'><form><input type='hidden' name='k' value='pd'><label>New PSP<input name='name' required></label><button class='btn'>Add PSP</button></form></div>
+ <div class='box'><div class='scroll'><table><tr><th>PSP</th><th class='n'>Charge %</th><th class='n'>Fixed fee</th></tr>${pl().map(p=>{const r=S.pd[p]||{};return `<tr><td>${esc(p)}</td><td class='n'><input type='number' step='0.01' data-pd='${esc(p)}' data-f='pct' value='${r.pct||0}'></td><td class='n'><input type='number' step='0.01' data-pd='${esc(p)}' data-f='fix' value='${r.fix||0}'></td></tr>`}).join('')||`<tr><td colspan='3' class='note'>No PSPs yet.</td></tr>`}</table></div></div>`}
+function opn(){return `<h2 class='ttl'>Opening balances</h2><p class='note'>What each PSP holds in each currency before the first day of the cash flow report. Anything not listed starts at 0.</p><div class='box'><form><input type='hidden' name='k' value='open'><label>PSP${so('psp',pl())}</label><label>Currency${so('ccy',cl())}</label><label>Opening balance<input type='number' name='amt' step='0.01' required></label><button class='btn'>Save balance</button></form></div>
+ <div class='box'><div class='scroll'><table><tr><th>PSP</th><th>Currency</th><th class='n'>Opening balance</th><th></th></tr>${Object.keys(S.open).map(k=>{const [p,c]=k.split('|');return `<tr><td>${esc(p)}</td><td>${c}</td><td class='n'>${fmt(S.open[k])}</td><td><button class='btn s' data-a='del' data-k='open' data-i='${esc(k)}'>Delete</button></td></tr>`}).join('')||`<tr><td colspan='4' class='note'>No opening balances yet.</td></tr>`}</table></div></div>`}
+function usr(){return `<h2 class='ttl'>Users</h2><p class='note'>Type one of these names in Acting as (bottom of the menu). The person who adds a ledger entry cannot approve it.</p><div class='box'><form><input type='hidden' name='k' value='usr'><label>Name<input name='name' required></label><label>Role${so('role',['Admin','Finance','Accounts','Viewer'])}</label><button class='btn'>Add user</button></form></div>
+ <div class='box'><table><tr><th>Name</th><th>Role</th><th></th></tr>${S.users.map((u,i)=>`<tr><td>${esc(u.n)}</td><td>${esc(u.r)}</td><td><button class='btn s' data-a='del' data-k='usr' data-i='${i}'>Remove</button></td></tr>`).join('')}</table></div>`}
+const V={home,txn,flw,stl,chg,cfr,psp,pos,led,rec,fc,pds,set,opn,usr};
+function draw(){S.flows=S.flows||[];S.psp=S.psp||{};S.stl=S.stl||[];S.chg=S.chg||[];S.pd=S.pd||{};S.open=S.open||{};S.users=S.users||[{n:'Maker A',r:'Admin'}];
+  $t.innerHTML=TABS.map(t=>`${t[2]?`<small class="grp">${t[2]}</small>`:''}<button role="tab" data-t="${t[0]}" aria-selected="${t[0]===tab}">${t[1]}</button>`).join('');
   $v.innerHTML=V[tab]();
   const a=document.getElementById('acc'),c=document.getElementById('ccy');
   if(a)a.onchange=()=>{c.value=ACC[a.value][1]};
@@ -223,6 +251,10 @@ $u.value=S.user;$u.onchange=()=>{S.user=$u.value.trim()||'Unnamed';save()};
 $t.onclick=e=>{const b=e.target.closest('[data-t]');if(b){tab=b.dataset.t;msg='';draw()}};
 function dl(name,text,type){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}catch(e){msg='Download is blocked here. Open the site in its own tab and try again.';draw()}}
 $v.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=+b.dataset.id,t=S.tx.find(x=>x.id===id);msg='';
+  if(a==='del'){const k=b.dataset.k,i=b.dataset.i;if(k==='open')delete S.open[i];else if(k==='usr')S.users.splice(+i,1);else S[k]=S[k].filter(x=>String(x.id)!==i);save();return draw()}
+  if(a==='auto'){S.flows.forEach(f=>{if(!(f.fee>0))f.fee=autoFee(f.psp,f.amt)});msg='Charges applied to rows that had none.';save();return draw()}
+  if(a==='xt')return exp('transactions.csv',['Date','Trans ID','PSP','Client ID','Country','Name','Currency','Type','Amount','Charge'],txRows().map(f=>[f.date,f.tid||'D-'+f.id,f.psp,f.cid||'',f.country||'',f.name||'',f.ccy,f.kind,f.amt,f.fee]));
+  if(a==='xc')return exp('cash-flow-report.csv',['Date','PSP','Currency','Opening','Deposits','Withdrawals','Charges','Other charges','Settlements','Top-ups','Closing'],cfRows().map(g=>[g.d,g.p,g.c,g.o,g.dep,g.wd,g.fee,g.oc,g.st,g.tu,g.cl]));
   if(a==='tpl')return tpl();if(a==='stl'){const f=S.flows.find(x=>x.id===id);if(f)f.settled=true;save();return draw()}if(a==='clrf'){S.flows=[];msg='Imported rows cleared.';save();return draw()}
   if(a==='ap'){if(t.maker===S.user)msg='You submitted this entry, so someone else must approve it. Change the name in “Acting as”.';else{t.status='approved';t.checker=S.user}}
   if(a==='rj')S.tx=S.tx.filter(x=>x.id!==id);
@@ -233,10 +265,18 @@ $v.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.datas
     const held=ok().filter(t=>ACC[t.account][0]==='client'&&(t.account.startsWith('Seg')||t.account==='PSP Clearing')).reduce((s,t)=>s+usd(t),0);
     S.recon.unshift({date:day(0),platform:p,held,diff:held-p,by:S.user});msg=held-p<-0.5?'Shortfall found. Fund the segregated account today and record the transfer in the Ledger.':'Check saved.'}}
   save();draw()};
-$v.onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const n=parseFloat(f.amt);
+$v.onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));
+  if(f.k){const n=parseFloat(f.amt);msg='';
+   if(f.k==='pd'){const p=f.name.trim();S.pd[p]=S.pd[p]||{pct:0,fix:0}}
+   else if(f.k==='usr')S.users.push({n:f.name.trim(),r:f.role});
+   else if(f.k==='open')S.open[f.psp+'|'+f.ccy]=n||0;
+   else if(!(n>0))msg='Enter an amount above zero.';
+   else if(f.k==='txn'){S.flows.push({id:++S.seq,key:'m'+S.seq,date:f.date,kind:f.type,ccy:f.ccy,amt:n,psp:f.psp,fee:parseFloat(f.fee)||autoFee(f.psp,n),settleDate:'',settled:f.type==='Withdrawal',cid:f.cid,name:f.name,country:'',tid:''});msg='Transaction added.'}
+   else{S[f.k].push({id:++S.seq,date:f.date,psp:f.psp,ccy:f.ccy,type:f.type,amt:n,note:f.note});msg='Saved.'}
+   save();return draw()}const n=parseFloat(f.amt);
   if(!(n>0)){msg='Enter an amount above zero.';return draw()}
   S.tx.push({id:++S.seq,date:f.date,account:f.account,type:f.type,ccy:f.ccy,amt:f.dir==='Out'?-n:n,note:f.note,maker:S.user,status:'pending'});msg='Entry submitted. A different user must approve it.';save();draw()};
-$v.onchange=e=>{const x=e.target;if(x.dataset.hf){hf[x.dataset.hf]=x.value;draw();return}if(x.id==='xl'){impXl(x);return}if(x.dataset.lag){S.psp[x.dataset.lag]=+x.value||0;save();draw();return}
+$v.onchange=e=>{const x=e.target;if(x.dataset.hf){hf[x.dataset.hf]=x.value;draw();return}if(x.dataset.tf){tf[x.dataset.tf]=x.value;draw();return}if(x.dataset.cf){cf[x.dataset.cf]=x.value;draw();return}if(x.dataset.pd){(S.pd[x.dataset.pd]=S.pd[x.dataset.pd]||{})[x.dataset.f]=+x.value||0;save();draw();return}if(x.id==='xl'){impXl(x);return}if(x.dataset.lag){S.psp[x.dataset.lag]=+x.value||0;save();draw();return}
   if(x.dataset.k){S.fc.wk[+x.dataset.w][x.dataset.k]=+x.value||0;save();draw()}
   else if(x.id==='buf'){S.fc.minBuf=+x.value||0;save();draw()}
   else if(x.dataset.rate){S.rates[x.dataset.rate]=+x.value||1;save();draw()}
